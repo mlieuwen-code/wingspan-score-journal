@@ -135,6 +135,12 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
 .adding{height:20px;color:var(--leaf);font-size:19px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:36px;max-width:100%}
 .chips button{min-width:36px;height:36px;border-radius:50% 44% 52% 46%;border:1.5px solid #353b3359;background:#fffdf6;font-size:19px;padding:0 8px}
+.rounds{display:flex;flex-direction:column;gap:7px;width:100%;max-width:400px;margin-top:4px}
+.page.tight .ic.big{width:62px;height:62px}.page.tight .grp{display:none}.page.tight .big{font-size:60px}.page.tight .cat{font-size:38px}
+.rnd span{display:block;font-family:var(--hand);font-weight:700;font-size:23px;letter-spacing:.04em;line-height:1;margin-bottom:3px}
+.rnd div{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.rnd button{aspect-ratio:1;border-radius:50% 44% 52% 46%;border:2px solid #353b3340;background:#fffdf6;font-family:var(--hand);font-weight:700;font-size:26px;line-height:1}
+.rnd button[aria-pressed="true"]{background:var(--rose);border-color:var(--ink);transform:scale(1.08)}
 .adj{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:330px}
 .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%;max-width:330px;margin-top:auto;padding-bottom:6px}
 .key{height:52px;border-radius:26px 22px 28px 20px/22px 28px 20px 26px;border:2px solid #353b3340;font-family:var(--hand);font-weight:700;font-size:38px;line-height:1;--pig:#fffdf5}
@@ -210,7 +216,7 @@ var KEY="wingspan-journal-v1";
 var CATS=[
   {k:"birds",label:"Birds",group:"Amount on cards",mode:"tap",tint:"#a6d2d6",hint:"Tap the point value of each bird on your mat."},
   {k:"bonus",label:"Bonus cards",group:"Amount on cards",mode:"tap",tint:"#f1dc88",hint:"Tap the points for each bonus card. For a card worth 10 or more, use Type total."},
-  {k:"goals",label:"End-of-round goals",group:"Amount on cards",mode:"list",tint:"#e6aaa3",hint:"Add your points from each of the four rounds."},
+  {k:"goals",label:"End-of-round goals",group:"Amount on cards",mode:"rounds",tint:"#e6aaa3",hint:"Tap your points for each round."},
   {k:"eggs",label:"Eggs",group:"1 point each",mode:"num",tint:"#cfe3e6",hint:"Count every egg on your birds."},
   {k:"food",label:"Food on cards",group:"1 point each",mode:"num",tint:"#e3b5c2",hint:"Count the food cached on your bird cards."},
   {k:"tucked",label:"Tucked cards",group:"1 point each",mode:"num",tint:"#a9c9a2",hint:"Count the cards tucked under your birds."},
@@ -232,7 +238,7 @@ function ord(n){return n+(["th","st","nd","rd"][(n%100>10&&n%100<14)?0:n%10]||"t
 
 function cats(g){return CATS.filter(function(c){return !c.exp||g.exp[c.exp];});}
 function steps(g){return cats(g).concat([TB]);}
-function val(p,k){var v=p.c[k];return Array.isArray(v)?sum(v):(+v||0);}
+function val(p,k){var v=p.c[k];return Array.isArray(v)?sum(v.map(function(x){return +x||0;})):(+v||0);}
 function total(g,p){return p.quick!=null?p.quick:sum(cats(g).map(function(c){return val(p,c.k);}));}
 function ranked(g){return g.players.slice().sort(function(a,b){return total(g,b)-total(g,a)||val(b,"tb")-val(a,"tb");});}
 function mine(g){return g.players.filter(function(p){return p.me;})[0]||g.players[0];}
@@ -301,8 +307,17 @@ function vStep(){
   var g=S.draft, p=g.players[ui.pi], st=steps(g), c=st[ui.step], v=p.c[c.k], isList=Array.isArray(v), mode=(c.mode!=="num"&&!isList&&v!=null)?"num":c.mode;
   var h='<div class="top"><button class="x" data-act="summary" aria-label="Go to the summary">×</button><span class="who">'+esc(p.name)+'</span><span style="width:46px"></span></div>'+
     '<div class="dots">'+st.map(function(x,i){return '<i class="'+(i===ui.step?'on':i<ui.step?'done':'')+'"></i>';}).join("")+'</div>'+
-    '<div class="page">'+art(c.k,"big")+'<span class="grp">'+c.group+'</span><h2 class="cat">'+c.label+'</h2><p class="hint">'+c.hint+'</p>'+
+    '<div class="page'+(mode==="rounds"?' tight':'')+'">'+art(c.k,"big")+'<span class="grp">'+c.group+'</span><h2 class="cat">'+c.label+'</h2><p class="hint">'+c.hint+'</p>'+
     '<div class="big paint" style="--tint:'+c.tint+'">'+val(p,c.k)+'</div>';
+  if(mode==="rounds"){
+    var rv=Array.isArray(v)?v:[];
+    h+='<div class="rounds">'+[0,1,2,3].map(function(r){
+      return '<div class="rnd"><span>Round '+(r+1)+'</span><div>'+[0,1,2,3,4,5,6,7].map(function(n){
+        return '<button data-act="round" data-r="'+r+'" data-n="'+n+'" aria-pressed="'+(rv[r]===n)+'" aria-label="Round '+(r+1)+': '+n+' points">'+n+'</button>';}).join("")+'</div></div>';
+    }).join("")+'</div></div>';
+    h+='<div class="foot"><button class="btn soft paint" data-act="back">'+(ui.step?'Back':'Setup')+'</button><button class="btn go paint" data-act="next">'+(ui.step===st.length-1?'Done':'Next')+'</button></div>';
+    return h;
+  }
   if(mode==="num"){
     h+='<div class="adding"></div><div class="adj"><button class="btn soft paint sm" data-act="adj" data-n="-1">− 1</button><button class="btn soft paint sm" data-act="adj" data-n="1">+ 1</button><button class="btn soft paint sm" data-act="adj" data-n="5">+ 5</button></div>';
   }else{
@@ -443,6 +458,8 @@ var A={
     else x.p.c[x.c.k]=Math.floor((+v||0)/10);
     render();
   },
+  round:function(d){var x=cur(), v=x.p.c[x.c.k];if(!Array.isArray(v)||v.length!==4){v=[null,null,null,null];x.p.c[x.c.k]=v;}
+    v[+d.r]=v[+d.r]===+d.n?null:+d.n;render();},
   addbuf:function(){var x=cur();if(ui.buf===""){render();return;}(x.p.c[x.c.k]=x.p.c[x.c.k]||[]).push(+ui.buf);ui.buf="";render();},
   unchip:function(d){var x=cur();x.p.c[x.c.k].splice(+d.i,1);render();},
   raw:function(){var x=cur();x.p.c[x.c.k]=val(x.p,x.c.k);render();},
