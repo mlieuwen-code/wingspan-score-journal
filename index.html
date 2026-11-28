@@ -163,6 +163,11 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
 .other{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1.5px solid #353b3326}
 .other .n{font-size:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .other .v{font-family:var(--hand);font-size:36px;line-height:1}
+.wonq{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.wonq>span{font-family:var(--hand);font-weight:700;font-size:32px;letter-spacing:.04em;line-height:1}
+.wonq>div{display:flex;gap:8px}
+.wonq .btn{min-width:84px}
+.wonq .btn.on{--pig:linear-gradient(120deg,#f3e59a,#cfe8c8);border-color:var(--ink)}
 .two{display:flex;gap:10px;flex-wrap:wrap}.two>*{flex:1 1 140px}
 .bars{display:flex;flex-direction:column;gap:7px}
 .bar{display:grid;grid-template-columns:118px 1fr 34px;gap:8px;align-items:center;font-size:16px}
@@ -244,6 +249,7 @@ function ranked(g){return g.players.slice().sort(function(a,b){return total(g,b)
 function mine(g){return g.players.filter(function(p){return p.me;})[0]||g.players[0];}
 function place(g){var r=ranked(g),m=mine(g);
   return 1+r.filter(function(p){return total(g,p)>total(g,m)||(total(g,p)===total(g,m)&&val(p,"tb")>val(m,"tb"));}).length;}
+function won(g){return g.players.length>1?place(g)===1:(g.won===true?true:g.won===false?false:null);}
 function fmtDate(t){return new Date(t).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});}
 
 /* ---------- little paintings ---------- */
@@ -254,8 +260,8 @@ function vHome(){
   var G=S.games, h='<div class="hero"><button data-act="ask" data-m="cover" aria-label="Change the cover bird"><img class="heroart" src="art/'+cover()+'.webp" alt="" draggable="false"></button>'+
     '<h1 class="title">'+(S.me?esc(S.me)+'’s ':'')+'Score Journal<small>for games of Wingspan</small></h1></div>';
   if(G.length){
-    var tots=G.map(function(g){return total(g,mine(g));}), multi=G.filter(function(g){return g.players.length>1;});
-    var wins=multi.filter(function(g){return place(g)===1;}).length;
+    var tots=G.map(function(g){return total(g,mine(g));});
+    var wins=G.filter(function(g){return won(g)===true;}).length;
     h+='<div class="stats">'+[[G.length,"games","#cfe8c8"],[Math.max.apply(null,tots),"best","#f3e59a"],[Math.round(sum(tots)/G.length),"average","#bfe0e2"],[wins,"wins","#efc4bd"]].map(function(x){
       return '<div class="stat paint" style="--pig:'+x[2]+'"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join("")+'</div>';
   }
@@ -266,9 +272,9 @@ function vHome(){
   else{
     h+='<div class="games">'+G.map(function(g){
       var m=mine(g), n=g.players.length, pl=n>1?place(g):0;
-      return '<button class="game leaf" data-act="view" data-id="'+g.id+'"><span class="tot paint" style="--pig:'+(pl===1?"#f3e59a":"#cfe8c8")+'">'+total(g,m)+'</span>'+
-        '<span class="d">'+esc(fmtDate(g.date))+'</span>'+(pl?'<span class="chip'+(pl===1?' win':'')+'">'+(pl===1?'Won':ord(pl)+' of '+n)+'</span>':'<span></span>')+
-        '<span class="s">'+(n>1?'with '+g.players.filter(function(p){return !p.me;}).map(function(p){return esc(p.name);}).join(", "):'Scored solo')+
+      return '<button class="game leaf" data-act="view" data-id="'+g.id+'"><span class="tot paint" style="--pig:'+(won(g)===true?"#f3e59a":"#cfe8c8")+'">'+total(g,m)+'</span>'+
+        '<span class="d">'+esc(fmtDate(g.date))+'</span>'+(pl?'<span class="chip'+(pl===1?' win':'')+'">'+(pl===1?'Won':ord(pl)+' of '+n)+'</span>':g.won===true?'<span class="chip win">Won</span>':g.won===false?'<span class="chip">Didn\u2019t win</span>':'<span></span>')+
+        '<span class="s">'+(n>1?'with '+g.players.filter(function(p){return !p.me;}).map(function(p){return esc(p.name);}).join(", "):g.won!=null?'Played with others':'Scored solo')+
         (g.exp.nectar?' · nectar':'')+(g.exp.hum?' · hummingbirds':'')+(!g.exp.nectar&&!g.exp.hum?' \u00b7 base game':'')+'</span><span></span></button>';
     }).join("")+'</div>';
     h+=avgBars();
@@ -341,7 +347,7 @@ function sheetHTML(g,p,ro){
   '<button class="row tb" data-act="jump" data-i="'+cats(g).length+'"'+(ro?' disabled':'')+'>'+art("tb","sm")+'<span class="l"><small>Tiebreaker</small>Unused food</span><span class="v">'+val(p,"tb")+'</span></button></div>';
 }
 function resultHTML(g){
-  if(g.players.length<2)return '';
+  if(g.players.length<2)return g.won===true?'<div class="result paint">You won!</div>':g.won===false?'<div class="result paint" style="--pig:linear-gradient(120deg,#dfe9e6,#efe9d6)">Not this time</div>':'';
   var r=ranked(g), m=mine(g), pl=place(g), top=r[0], t=total(g,m);
   var txt=pl===1?(r.length>1&&total(g,r[1])===t?'You win on the tiebreaker!':'You win by '+(t-total(g,r[1]))+'!'):
     'You came '+ord(pl)+' of '+r.length+', '+(total(g,top)-t)+' behind '+esc(top.name);
@@ -353,8 +359,11 @@ function othersHTML(g,ro){
   if(o.length)h+='<div class="leaf">'+o.map(function(x){
     return '<div class="other"><span class="n">'+esc(x.p.name)+'</span><span class="v">'+total(g,x.p)+'</span>'+
       (ro?'<span></span>':'<button class="link" data-act="editp" data-i="'+x.i+'">'+(x.p.quick!=null?'Change':'Edit')+'</button>')+'</div>';}).join("")+'</div>';
-  else if(ro)h+='<p class="note">Scored solo.</p>';
-  if(!ro)h+='<button class="btn soft paint sm" data-act="addp">+ Add another player</button><p class="note">Optional. Add the others to record whether you won.</p>';
+  else if(ro)h+='<p class="note">'+(g.won!=null?'Played with others; their scores weren\u2019t recorded.':'Scored solo.')+'</p>';
+  if(!ro&&!o.length)h+='<div class="leaf wonq"><span>Did you win?</span><div><button class="btn soft paint sm'+(g.won===true?' on':'')+'" data-act="won" data-v="1" aria-pressed="'+(g.won===true)+'">Yes</button>'+
+    '<button class="btn soft paint sm'+(g.won===false?' on':'')+'" data-act="won" data-v="0" aria-pressed="'+(g.won===false)+'">No</button></div></div>'+
+    '<p class="note">Quick answer if you played with others and don\u2019t want to enter their scores.</p>';
+  if(!ro)h+='<button class="btn soft paint sm" data-act="addp">+ Add another player</button><p class="note">Optional. Add the others with their scores and the journal works out where you placed.</p>';
   return h;
 }
 function vSummary(){
@@ -471,6 +480,7 @@ var A={
   back:function(){ui.buf="";if(ui.step>0)ui.step--;else S.screen=cur().p.me?"setup":"summary";render();},
   summary:function(){ui.buf="";S.screen="summary";render();},
   jump:function(d){ui.pi=S.draft.players.indexOf(mine(S.draft));ui.step=+d.i;ui.buf="";S.screen="step";render();},
+  won:function(d){var v=d.v==="1";S.draft.won=S.draft.won===v?null:v;render();},
   addp:function(){ui.add={i:null,name:"",total:"",tb:""};ui.modal="addp";render();},
   editp:function(d){var p=S.draft.players[+d.i];
     if(p.quick==null){ui.pi=+d.i;ui.step=0;ui.buf="";S.screen="step";render();return;}
