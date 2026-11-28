@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wingspan">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eaf3e6">
+<title>Wingspan Score Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amatic+SC:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a birder's field journal. Watercolour washes bleed across cold-press paper,
+   every label is hand-lettered, and each scoring category is its own page you turn through.
+   Single light theme by choice: the paper is the design. */
+:root{
+  --paper:#fbf8ef; --ink:#353b33; --muted:#77806f; --line:#3a3f3730;
+  --sage:#a9c9a2; --sky:#a6d2d6; --sun:#f1dc88; --rose:#e6aaa3; --berry:#b0607a; --leaf:#5c8c58; --ochre:#c9973f;
+  --hand:"Amatic SC","Comic Sans MS",cursive;
+  --body:"Patrick Hand","Comic Sans MS",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:19px;line-height:1.3;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:3px}
+.defs{position:absolute;width:0;height:0}
+/* washes and paper grain sit behind everything */
+.wash{position:fixed;inset:-8%;z-index:0;pointer-events:none;filter:url(#bleed);
+  background:radial-gradient(ellipse 62% 38% at 4% 0%,#5aaee6,transparent 72%),radial-gradient(ellipse 84% 48% at 16% 4%,#8ccbe6f0,transparent 74%),radial-gradient(ellipse 55% 42% at 98% 8%,#f3e59ae0,transparent 72%),
+    radial-gradient(ellipse 48% 30% at 55% 30%,#cfe8c8a8,transparent 75%),radial-gradient(ellipse 70% 46% at 70% 104%,#a9d8d2cc,transparent 72%),
+    radial-gradient(ellipse 46% 34% at -4% 72%,#f6e7abc4,transparent 72%)}
+.grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .42  0 0 0 0 .34  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+.sky{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.sky[hidden]{display:none}
+/* each bird crosses on a straight track while its inner layer swoops up and down, tilting with the climb and dive */
+.fly{position:absolute;left:0;will-change:transform;animation:cross var(--t) linear var(--d) infinite both}
+.fly.back{animation-name:crossback}
+.fly>span{display:block;animation:swoop var(--b,7s) ease-in-out infinite;--r:7deg}
+.fly.back>span{--r:-7deg}
+.fly img{display:block;width:100%;height:auto;opacity:var(--o,.9)}
+.fly.back img{transform:scaleX(-1)}
+@keyframes cross{0%{transform:translateX(-130%)}55%,100%{transform:translateX(104vw)}}
+@keyframes crossback{0%{transform:translateX(104vw)}55%,100%{transform:translateX(-130%)}}
+@keyframes swoop{0%,100%{transform:translateY(calc(var(--a,5vh)*-1)) rotate(0deg)}25%{transform:translateY(0) rotate(var(--r))}
+  50%{transform:translateY(var(--a,5vh)) rotate(0deg)}75%{transform:translateY(0) rotate(calc(var(--r)*-1))}}
+/* the hummingbird visits: darts in, hovers, darts to a second spot, then leaves */
+.hov{position:absolute;left:0;top:0;width:88px;will-change:transform;animation:visit 46s ease-in-out 9s infinite both}
+.hov img{display:block;width:100%;height:auto}
+.hov>span{display:block;animation:jit 1.7s ease-in-out infinite alternate}
+@keyframes visit{0%{transform:translate(-30vw,36vh)}4%{transform:translate(20vw,44vh)}16%{transform:translate(22vw,46vh)}19%{transform:translate(48vw,64vh)}
+  31%{transform:translate(50vw,62vh)}34%{transform:translate(64vw,22vh)}44%{transform:translate(66vw,24vh)}49%,100%{transform:translate(110vw,30vh)}}
+@keyframes jit{from{transform:translate(-4px,-5px)}to{transform:translate(5px,6px)}}
+#app{position:relative;z-index:1;height:100%;height:100dvh}
+:root{--gut:max(18px,calc(50vw - 292px))}
+.app{height:100%;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.screen{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px var(--gut) 28px;display:flex;flex-direction:column;gap:16px}
+.foot{padding:10px var(--gut) calc(14px + env(safe-area-inset-bottom));display:flex;gap:12px}
+.foot>*{flex:1}
+
+h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;line-height:1}
+.title{font-size:58px;text-align:center;text-wrap:balance}
+.title small{display:block;font-family:var(--body);font-size:18px;letter-spacing:0;color:var(--muted);margin-top:6px}
+.h{font-size:30px;display:flex;align-items:center;gap:10px}
+.h::after{content:"";flex:1;height:2px;background:var(--ink);opacity:.25;border-radius:2px;transform:rotate(-.4deg)}
+.note{color:var(--muted);margin:0;text-align:center;font-size:17px}
+
+/* painted shapes: the colour lives on a rough-edged layer behind the content */
+.paint{position:relative;isolation:isolate}
+.paint::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--pig,var(--sage));filter:url(#rough);opacity:.92}
+.btn{min-height:58px;border-radius:30px 26px 32px 24px/26px 32px 24px 30px;padding:6px 22px;font-family:var(--hand);font-weight:700;font-size:32px;letter-spacing:.05em;
+  border:2px solid #353b3359;transition:transform .08s}
+.btn:active{transform:scale(.96) rotate(-.6deg)}
+.btn.go{--pig:linear-gradient(120deg,#8fc19a,#a6d2d6)}
+.btn.soft{--pig:#fffdf5}
+.btn.warn{--pig:#f0c1ba}
+.btn.sm{min-height:46px;font-size:26px;padding:2px 16px}
+.btn:disabled{opacity:.4}
+.link{color:var(--muted);text-decoration:underline;text-underline-offset:3px;min-height:40px;font-size:17px}
+.leaf{background:#fffdf6d9;border:2px solid var(--line);border-radius:22px 18px 24px 16px/18px 24px 16px 22px;padding:14px 16px;box-shadow:0 6px 18px #5c6b5222}
+.field{height:54px;border-radius:16px 20px 14px 18px/18px 14px 20px 16px;border:2px solid #353b3359;background:#fffdf6;padding:0 14px;width:100%;min-width:0;font-size:22px}
+
+/* painted icons */
+.ic{width:58px;height:58px;flex:none;object-fit:contain;-webkit-user-drag:none;user-select:none}
+.ic.big{width:104px;height:104px}
+.page .ic.big{width:112px;height:112px}
+.ic.sm{width:44px;height:44px}
+.heroart{width:min(100%,430px);height:auto;display:block}
+
+/* home */
+.hero{position:relative;padding:18px 0 4px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.hero .birds{display:flex;gap:6px;align-items:flex-end}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stat{text-align:center;padding:10px 2px 8px;border-radius:50% 46% 52% 48%/48% 52% 46% 50%}
+.stat b{display:block;font-family:var(--hand);font-size:38px;line-height:1}
+.stat span{font-size:14px;color:#353b33cc}
+.games{display:flex;flex-direction:column;gap:10px}
+.game{width:100%;text-align:left;display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center}
+.game .tot{grid-row:span 2;font-family:var(--hand);font-size:50px;line-height:1;width:76px;height:64px;display:grid;place-items:center;border-radius:50% 44% 52% 46%/46% 52% 44% 50%}
+.game .d{font-size:19px}
+.game .s{font-size:15px;color:var(--muted)}
+.chip{font-size:14px;border:1.5px solid #353b3359;border-radius:99px;padding:1px 9px;white-space:nowrap;background:#fffdf6}
+.chip.win{background:var(--sun)}
+.empty{text-align:center;color:var(--muted);padding:18px 10px;border:2px dashed #353b3340;border-radius:20px}
+
+/* setup */
+.tog{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px;border-radius:20px 16px 22px 18px/16px 22px 18px 20px;border:2px solid #353b3340;--pig:#fffdf5}
+.tog[aria-pressed="true"]{--pig:linear-gradient(120deg,#cfe8c8,#f3e7a2);border-color:#353b3373}
+.tog b{font-family:var(--hand);font-size:30px;letter-spacing:.04em;line-height:1;display:block}
+.tog small{color:var(--muted);font-size:15px}
+.tog .tick{margin-left:auto;width:34px;height:34px;border-radius:50%;border:2px solid #353b3373;display:grid;place-items:center;font-size:22px;background:#fffdf6;flex:none}
+.tog[aria-pressed="true"] .tick{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+
+/* step page */
+.top{display:flex;align-items:center;gap:10px;padding:10px calc(var(--gut) - 4px) 0}
+.top .who{flex:1;text-align:center;font-family:var(--hand);font-size:28px;letter-spacing:.04em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{width:46px;height:46px;border-radius:50%;border:2px solid #353b3359;background:#fffdf6;font-size:22px;flex:none}
+.dots{display:flex;gap:6px;justify-content:center;padding:6px 0 0}
+.dots i{width:11px;height:11px;border-radius:50% 44% 52% 46%;background:#353b3326}
+.dots i.on{background:var(--leaf)}.dots i.done{background:var(--sage)}
+.page{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px var(--gut) 0;min-height:0;overflow-y:auto}
+.grp{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.cat{font-size:44px;text-align:center;text-wrap:balance}
+.hint{color:var(--muted);text-align:center;margin:0;font-size:17px;max-width:30ch}
+.big{font-family:var(--hand);font-weight:700;font-size:76px;line-height:.95;min-width:130px;text-align:center;padding:2px 26px;border-radius:50% 44% 52% 46%/46% 54% 44% 52%;--pig:var(--tint)}
+.adding{height:20px;color:var(--leaf);font-size:19px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:36px;max-width:100%}
+.chips button{min-width:36px;height:36px;border-radius:50% 44% 52% 46%;border:1.5px solid #353b3359;background:#fffdf6;font-size:19px;padding:0 8px}
+.adj{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:330px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%;max-width:330px;margin-top:auto;padding-bottom:6px}
+.key{height:52px;border-radius:26px 22px 28px 20px/22px 28px 20px 26px;border:2px solid #353b3340;font-family:var(--hand);font-weight:700;font-size:38px;line-height:1;--pig:#fffdf5}
+.key:active{transform:scale(.93)}
+.key.add{--pig:linear-gradient(120deg,#8fc19a,#a6d2d6);font-size:28px}
+.key.del{font-family:var(--body);font-size:24px}
+@media (max-height:700px){.big{font-size:64px}.cat{font-size:36px}.page .ic.big{width:72px;height:72px}.key{height:44px;font-size:32px}.hint{font-size:15px}}
+
+/* summary sheet */
+.sheet{padding:6px 14px 10px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;padding:7px 0;border-bottom:1.5px solid #353b3326}
+.row .l{font-family:var(--hand);font-size:29px;letter-spacing:.04em;line-height:1}
+.row .l small{display:block;font-family:var(--body);font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.row .v{font-family:var(--hand);font-size:38px;line-height:1;min-width:2ch;text-align:right}
+.row.tb{opacity:.8}
+.row.total{border-bottom:0;padding-top:12px}
+.row.total .l{font-size:40px}
+.row.total .v{font-size:60px;padding:0 16px;border-radius:50% 44% 52% 46%/46% 54% 44% 52%;--pig:var(--sun)}
+.result{text-align:center;padding:12px 14px;font-family:var(--hand);font-size:38px;letter-spacing:.04em;border-radius:40px 34px 44px 30px/34px 44px 30px 40px;--pig:linear-gradient(120deg,#f3e59a,#cfe8c8)}
+.other{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1.5px solid #353b3326}
+.other .n{font-size:21px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.other .v{font-family:var(--hand);font-size:36px;line-height:1}
+.two{display:flex;gap:10px;flex-wrap:wrap}.two>*{flex:1 1 140px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{display:grid;grid-template-columns:118px 1fr 34px;gap:8px;align-items:center;font-size:16px}
+.bar i{height:14px;border-radius:9px 12px 8px 11px;--pig:var(--c)}
+.bar b{font-family:var(--hand);font-size:24px;text-align:right;line-height:1}
+
+.covers{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:62vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
+.cov{border:2px solid #353b3333;border-radius:18px 14px 20px 16px;background:#fffdf6;padding:8px 6px 6px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.cov img{width:100%;aspect-ratio:3/2;object-fit:contain}
+.cov span{font-family:var(--hand);font-weight:700;font-size:24px;letter-spacing:.03em;line-height:1.05;text-align:center}
+.cov[aria-pressed="true"]{border-color:var(--leaf);background:#e3f0dc;box-shadow:0 0 0 2px var(--leaf)}
+.hero button{display:block}
+.snd{position:fixed;z-index:4;top:calc(10px + env(safe-area-inset-top));right:calc(var(--gut) - 4px + env(safe-area-inset-right));width:46px;height:46px;border-radius:50%;
+  border:2px solid #353b3359;background:#fffdf6ee;font-size:22px;line-height:1;display:none;place-items:center;opacity:.75}
+.snd.show{display:grid}
+.snd[aria-pressed="true"]{background:#cfe6c6;border-color:var(--leaf);opacity:1}
+.veil{position:fixed;inset:0;z-index:5;background:#353b3366;display:grid;place-items:center;padding:20px}
+.dlg{background:var(--paper);border:2px solid #353b3359;border-radius:26px 22px 28px 20px;padding:18px;max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px}
+@media (min-width:700px){.title{font-size:84px}.screen{padding-top:28px}.stat b{font-size:52px}.pad,.adj{max-width:420px}.key{height:72px;font-size:46px}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}
+  .sky .fly{animation:cross var(--t) linear var(--d) infinite both!important}.sky .fly.back{animation-name:crossback!important}
+  .sky .fly>span{animation:swoop var(--b,7s) ease-in-out infinite!important}.sky .hov{animation:visit 46s ease-in-out 9s infinite both!important}.sky .hov>span{animation:jit 1.7s ease-in-out infinite alternate!important}}
+</style>
+</head>
+<body>
+<svg class="defs" aria-hidden="true">
+  <filter id="rough" x="-8%" y="-20%" width="116%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".03 .05" numOctaves="3" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G"/></filter>
+  <filter id="bleed"><feTurbulence type="fractalNoise" baseFrequency=".006 .009" numOctaves="3" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="140" xChannelSelector="R" yChannelSelector="B"/></filter>
+  <filter id="paint" x="-15%" y="-15%" width="130%" height="130%">
+    <feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="2" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="2" result="g"/><feColorMatrix in="g" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.55 1" result="a"/>
+    <feComposite in="d" in2="a" operator="in"/>
+  </filter>
+</svg>
+<div class="wash"></div><div class="grain"></div>
+<div class="sky" aria-hidden="true">
+  <div class="fly" style="top:7%;width:min(52vw,320px);--t:64s;--d:-6s;--o:.7;--b:11s;--a:2vh"><span><img src="art/fly3.webp" alt=""></span></div>
+  <div class="fly" style="top:24%;width:120px;--t:36s;--d:2s;--b:8s;--a:6vh"><span><img src="art/swallow2.webp" alt=""></span></div>
+  <div class="fly back" style="top:56%;width:100px;--t:44s;--d:12s;--b:6s;--a:5vh"><span><img src="art/bluebird2.webp" alt=""></span></div>
+  <div class="fly" style="top:70%;width:84px;--t:52s;--d:22s;--b:5s;--a:7vh"><span><img src="art/goldfinch-fly.webp" alt=""></span></div>
+  <div class="fly back" style="top:36%;width:96px;--t:58s;--d:31s;--b:7s;--a:4vh"><span><img src="art/cardinal-fly.webp" alt=""></span></div>
+  <div class="fly" style="top:82%;width:62px;--t:48s;--d:38s;--o:.75;--b:9s;--a:5vh"><span><img src="art/swallow2.webp" alt=""></span></div>
+  <div class="hov"><span><img src="art/hummer.webp" alt=""></span></div>
+</div>
+<div id="app"></div>
+<button class="snd" id="snd" data-act="sound" aria-pressed="false" aria-label="Forest sounds" title="Forest sounds">♪</button>
+<script>
+(function(){
+"use strict";
+var KEY="wingspan-journal-v1";
+var CATS=[
+  {k:"birds",label:"Birds",group:"Amount on cards",mode:"tap",tint:"#a6d2d6",hint:"Tap the point value of each bird on your mat."},
+  {k:"bonus",label:"Bonus cards",group:"Amount on cards",mode:"tap",tint:"#f1dc88",hint:"Tap the points for each bonus card. For a card worth 10 or more, use Type total."},
+  {k:"goals",label:"End-of-round goals",group:"Amount on cards",mode:"list",tint:"#e6aaa3",hint:"Add your points from each of the four rounds."},
+  {k:"eggs",label:"Eggs",group:"1 point each",mode:"num",tint:"#cfe3e6",hint:"Count every egg on your birds."},
+  {k:"food",label:"Food on cards",group:"1 point each",mode:"num",tint:"#e3b5c2",hint:"Count the food cached on your bird cards."},
+  {k:"tucked",label:"Tucked cards",group:"1 point each",mode:"num",tint:"#a9c9a2",hint:"Count the cards tucked under your birds."},
+  {k:"nectar",label:"Nectar",group:"Total",mode:"num",exp:"nectar",tint:"#f3c7a6",hint:"Your total points for nectar spent across the habitats."},
+  {k:"hum",label:"Hummingbird track",group:"Total",mode:"num",exp:"hum",tint:"#b9dcc0",hint:"Your points from the hummingbird track."}
+];
+var TB={k:"tb",label:"Unused food tokens",group:"Tiebreaker",mode:"num",tint:"#ead9ae",hint:"Only used to break a tie. Count the food tokens left in your supply."};
+var COVERS=[["hero","Songbirds"],["cardinal","Northern cardinal"],["bluejay","Blue jay"],["robin","American robin"],["goldfinch","American goldfinch"],
+  ["barnowl","Barn owl"],["eagle","Bald eagle"],["puffin","Atlantic puffin"],["spoonbill","Roseate spoonbill"]];
+function cover(){return COVERS.some(function(c){return c[0]===S.cover;})?S.cover:"hero";}
+var S, ui={pi:0,step:0,buf:"",modal:null,add:null};
+
+function fresh(){return {me:"",games:[],draft:null,screen:"home",view:null,exp:{nectar:false,hum:true}};}
+function load(){try{var j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.games))return j;}catch(e){}return null;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function sum(a){return a.reduce(function(x,y){return x+y;},0);}
+function ord(n){return n+(["th","st","nd","rd"][(n%100>10&&n%100<14)?0:n%10]||"th");}
+
+function cats(g){return CATS.filter(function(c){return !c.exp||g.exp[c.exp];});}
+function steps(g){return cats(g).concat([TB]);}
+function val(p,k){var v=p.c[k];return Array.isArray(v)?sum(v):(+v||0);}
+function total(g,p){return p.quick!=null?p.quick:sum(cats(g).map(function(c){return val(p,c.k);}));}
+function ranked(g){return g.players.slice().sort(function(a,b){return total(g,b)-total(g,a)||val(b,"tb")-val(a,"tb");});}
+function mine(g){return g.players.filter(function(p){return p.me;})[0]||g.players[0];}
+function place(g){var r=ranked(g),m=mine(g);
+  return 1+r.filter(function(p){return total(g,p)>total(g,m)||(total(g,p)===total(g,m)&&val(p,"tb")>val(m,"tb"));}).length;}
+function fmtDate(t){return new Date(t).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric",year:"numeric"});}
+
+/* ---------- little paintings ---------- */
+function art(k,cls){return '<img class="ic'+(cls?' '+cls:'')+'" src="art/'+k+'.webp" alt="" draggable="false">';}
+
+/* ---------- screens ---------- */
+function vHome(){
+  var G=S.games, h='<div class="hero"><button data-act="ask" data-m="cover" aria-label="Change the cover bird"><img class="heroart" src="art/'+cover()+'.webp" alt="" draggable="false"></button>'+
+    '<h1 class="title">'+(S.me?esc(S.me)+'’s ':'')+'Score Journal<small>for games of Wingspan</small></h1></div>';
+  if(G.length){
+    var tots=G.map(function(g){return total(g,mine(g));}), multi=G.filter(function(g){return g.players.length>1;});
+    var wins=multi.filter(function(g){return place(g)===1;}).length;
+    h+='<div class="stats">'+[[G.length,"games","#cfe8c8"],[Math.max.apply(null,tots),"best","#f3e59a"],[Math.round(sum(tots)/G.length),"average","#bfe0e2"],[wins,"wins","#efc4bd"]].map(function(x){
+      return '<div class="stat paint" style="--pig:'+x[2]+'"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>';}).join("")+'</div>';
+  }
+  h+='<button class="btn go paint" data-act="new">Score a new game</button>';
+  if(S.draft)h+='<button class="btn soft paint sm" data-act="resume">Carry on with the unfinished game</button>';
+  h+='<h2 class="h">Your games</h2>';
+  if(!G.length)h+='<div class="empty">No games in the journal yet. Score your first one and it lands here.</div>';
+  else{
+    h+='<div class="games">'+G.map(function(g){
+      var m=mine(g), n=g.players.length, pl=n>1?place(g):0;
+      return '<button class="game leaf" data-act="view" data-id="'+g.id+'"><span class="tot paint" style="--pig:'+(pl===1?"#f3e59a":"#cfe8c8")+'">'+total(g,m)+'</span>'+
+        '<span class="d">'+esc(fmtDate(g.date))+'</span>'+(pl?'<span class="chip'+(pl===1?' win':'')+'">'+(pl===1?'Won':ord(pl)+' of '+n)+'</span>':'<span></span>')+
+        '<span class="s">'+(n>1?'with '+g.players.filter(function(p){return !p.me;}).map(function(p){return esc(p.name);}).join(", "):'Scored solo')+
+        (g.exp.nectar?' · nectar':'')+(g.exp.hum?' · hummingbirds':'')+(!g.exp.nectar&&!g.exp.hum?' \u00b7 base game':'')+'</span><span></span></button>';
+    }).join("")+'</div>';
+    h+=avgBars();
+  }
+  h+='<p class="note">An unofficial fan-made score journal. Your games are saved on this device only.</p>'+
+     '<button class="link" data-act="ask" data-m="cover">Choose the bird on your cover</button>'+
+     '<p class="note">Tap the \u266a at the top right for forest sounds.</p>'+
+     '<button class="link" data-act="birds">'+(S.birds===false?'Show the flying birds':'Hide the flying birds')+'</button>'+
+     '<button class="link" data-act="rename">'+(S.me?'Change the name on this journal':'Put your name on this journal')+'</button>';
+  return '<main class="screen" id="screen">'+h+'</main>';
+}
+function avgBars(){
+  var G=S.games.filter(function(g){return mine(g).quick==null;}); if(G.length<2)return '';
+  var rows=CATS.map(function(c){var gs=G.filter(function(g){return !c.exp||g.exp[c.exp];});
+    return gs.length?{c:c,a:sum(gs.map(function(g){return val(mine(g),c.k);}))/gs.length}:null;}).filter(Boolean);
+  var mx=Math.max.apply(null,rows.map(function(r){return r.a;}))||1;
+  return '<h2 class="h">Where your points come from</h2><div class="bars leaf">'+rows.map(function(r){
+    return '<div class="bar"><span>'+r.c.label+'</span><i class="paint" style="--c:'+r.c.tint+';width:'+Math.max(4,r.a/mx*100)+'%"></i><b>'+Math.round(r.a)+'</b></div>';}).join("")+
+    '</div><p class="note">Your average per game in each category.</p>';
+}
+function vSetup(){
+  var g=S.draft;
+  function tog(k,name,sub,pic){return '<button class="tog paint" data-act="exp" data-k="'+k+'" aria-pressed="'+!!g.exp[k]+'">'+art(pic)+
+    '<span><b>'+name+'</b><small>'+sub+'</small></span><span class="tick">'+(g.exp[k]?'✓':'')+'</span></button>';}
+  return '<div class="top"><button class="x" data-act="home" aria-label="Back to the journal">‹</button><span class="who">New game</span><span style="width:46px"></span></div>'+
+    '<main class="screen" id="screen"><h2 class="h">What’s on the table?</h2>'+
+    '<button class="tog paint" data-act="base" aria-pressed="'+(!g.exp.hum&&!g.exp.nectar)+'">'+art("birds")+
+    '<span><b>Base game</b><small>Just the six standard rows, no expansions</small></span><span class="tick">'+(!g.exp.hum&&!g.exp.nectar?'\u2713':'')+'</span></button>'+
+    '<h2 class="h">Or add expansions</h2>'+
+    tog("hum","Hummingbird track","Adds the hummingbird track row","hum")+tog("nectar","Nectar","Adds the nectar row","nectar")+
+    '<p class="note">The six standard rows are always scored: birds, bonus cards, end-of-round goals, eggs, food on cards and tucked cards.</p>'+
+    (S.me?'':'<h2 class="h">Your name</h2><input class="field" id="me" placeholder="Name for this journal" maxlength="16" autocomplete="off" value="">')+
+    '</main><div class="foot"><button class="btn go paint" data-act="begin">Start scoring</button></div>';
+}
+function vStep(){
+  var g=S.draft, p=g.players[ui.pi], st=steps(g), c=st[ui.step], v=p.c[c.k], isList=Array.isArray(v), mode=(c.mode!=="num"&&!isList&&v!=null)?"num":c.mode;
+  var h='<div class="top"><button class="x" data-act="summary" aria-label="Go to the summary">×</button><span class="who">'+esc(p.name)+'</span><span style="width:46px"></span></div>'+
+    '<div class="dots">'+st.map(function(x,i){return '<i class="'+(i===ui.step?'on':i<ui.step?'done':'')+'"></i>';}).join("")+'</div>'+
+    '<div class="page">'+art(c.k,"big")+'<span class="grp">'+c.group+'</span><h2 class="cat">'+c.label+'</h2><p class="hint">'+c.hint+'</p>'+
+    '<div class="big paint" style="--tint:'+c.tint+'">'+val(p,c.k)+'</div>';
+  if(mode==="num"){
+    h+='<div class="adding"></div><div class="adj"><button class="btn soft paint sm" data-act="adj" data-n="-1">− 1</button><button class="btn soft paint sm" data-act="adj" data-n="1">+ 1</button><button class="btn soft paint sm" data-act="adj" data-n="5">+ 5</button></div>';
+  }else{
+    h+='<div class="adding">'+(mode==="list"&&ui.buf?'adding '+ui.buf+'…':'')+'</div>'+
+       '<div class="chips">'+(v||[]).map(function(n,i){return '<button data-act="unchip" data-i="'+i+'" aria-label="Remove '+n+'">'+n+'</button>';}).join("")+'</div>';
+  }
+  h+='<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button class="key paint" data-act="key" data-n="'+n+'">'+n+'</button>';}).join("")+
+     '<button class="key del paint" data-act="del" aria-label="Delete">⌫</button><button class="key paint" data-act="key" data-n="0">0</button>'+
+     (mode==="list"?'<button class="key add paint" data-act="addbuf">Add</button>':mode==="tap"?'<button class="key add paint" data-act="raw" style="font-size:20px;line-height:1.05">Type<br>total</button>':'<button class="key del paint" data-act="clear">Clear</button>')+
+     '</div></div>';
+  h+='<div class="foot"><button class="btn soft paint" data-act="back">'+(ui.step?'Back':'Setup')+'</button><button class="btn go paint" data-act="next">'+(ui.step===st.length-1?'Done':'Next')+'</button></div>';
+  return h;
+}
+function sheetHTML(g,p,ro){
+  var grp="";
+  return '<div class="sheet leaf">'+cats(g).map(function(c,i){
+    var show=c.group!==grp; grp=c.group;
+    return '<button class="row" data-act="jump" data-i="'+i+'"'+(ro?' disabled':'')+'>'+art(c.k,"sm")+'<span class="l">'+(show?'<small>'+c.group+'</small>':'')+c.label+'</span><span class="v">'+val(p,c.k)+'</span></button>';
+  }).join("")+
+  '<div class="row total"><span></span><span class="l">Total</span><span class="v paint">'+total(g,p)+'</span></div>'+
+  '<button class="row tb" data-act="jump" data-i="'+cats(g).length+'"'+(ro?' disabled':'')+'>'+art("tb","sm")+'<span class="l"><small>Tiebreaker</small>Unused food</span><span class="v">'+val(p,"tb")+'</span></button></div>';
+}
+function resultHTML(g){
+  if(g.players.length<2)return '';
+  var r=ranked(g), m=mine(g), pl=place(g), top=r[0], t=total(g,m);
+  var txt=pl===1?(r.length>1&&total(g,r[1])===t?'You win on the tiebreaker!':'You win by '+(t-total(g,r[1]))+'!'):
+    'You came '+ord(pl)+' of '+r.length+', '+(total(g,top)-t)+' behind '+esc(top.name);
+  return '<div class="result paint">'+txt+'</div>';
+}
+function othersHTML(g,ro){
+  var o=g.players.map(function(p,i){return {p:p,i:i};}).filter(function(x){return !x.p.me;});
+  var h='<h2 class="h">Others at the table</h2>';
+  if(o.length)h+='<div class="leaf">'+o.map(function(x){
+    return '<div class="other"><span class="n">'+esc(x.p.name)+'</span><span class="v">'+total(g,x.p)+'</span>'+
+      (ro?'<span></span>':'<button class="link" data-act="editp" data-i="'+x.i+'">'+(x.p.quick!=null?'Change':'Edit')+'</button>')+'</div>';}).join("")+'</div>';
+  else if(ro)h+='<p class="note">Scored solo.</p>';
+  if(!ro)h+='<button class="btn soft paint sm" data-act="addp">+ Add another player</button><p class="note">Optional. Add the others to record whether you won.</p>';
+  return h;
+}
+function vSummary(){
+  var g=S.draft, m=mine(g);
+  return '<div class="top"><button class="x" data-act="home" aria-label="Back to the journal">‹</button><span class="who">'+esc(m.name)+'’s score</span><span style="width:46px"></span></div>'+
+    '<main class="screen" id="screen">'+resultHTML(g)+sheetHTML(g,m,false)+'<p class="note">Tap any row to change it.</p>'+othersHTML(g,false)+'</main>'+
+    '<div class="foot"><button class="btn go paint" data-act="savegame">Save to journal</button></div>';
+}
+function vView(){
+  var g=S.games.filter(function(x){return x.id===S.view;})[0]; if(!g){S.screen="home";return vHome();}
+  var m=mine(g);
+  return '<div class="top"><button class="x" data-act="home" aria-label="Back to the journal">‹</button><span class="who">'+esc(fmtDate(g.date))+'</span><span style="width:46px"></span></div>'+
+    '<main class="screen" id="screen">'+resultHTML(g)+(m.quick!=null?'<div class="result paint">'+m.quick+' points</div>':sheetHTML(g,m,true))+othersHTML(g,true)+
+    '<div class="two"><button class="btn soft paint sm" data-act="editgame">Edit this game</button><button class="btn warn paint sm" data-act="ask" data-m="del">Delete</button></div></main>';
+}
+function vModal(){
+  var m=ui.modal, b='';
+  if(m==="del")b='<h2 class="cat" style="font-size:40px">Tear out this page?</h2><p class="hint" style="max-width:none">The game is removed from your journal for good.</p>'+
+    '<div class="two"><button class="btn soft paint sm" data-act="close">Keep it</button><button class="btn warn paint sm" data-act="del">Delete game</button></div>';
+  else if(m==="name")b='<h2 class="cat" style="font-size:40px">Whose journal is this?</h2><input class="field" id="me" maxlength="16" autocomplete="off" placeholder="Your name" value="'+esc(S.me)+'">'+
+    '<div class="two"><button class="btn soft paint sm" data-act="close">Cancel</button><button class="btn go paint sm" data-act="setname">Save</button></div>';
+  else if(m==="cover")b='<h2 class="cat" style="font-size:40px">Choose your cover bird</h2><div class="covers">'+COVERS.map(function(c){
+    return '<button class="cov" data-act="cover" data-k="'+c[0]+'" aria-pressed="'+(cover()===c[0])+'"><img src="art/'+c[0]+'.webp" alt="" loading="lazy"><span>'+c[1]+'</span></button>';}).join("")+
+    '</div><button class="btn soft paint sm" data-act="close">Done</button>';
+  else if(m==="addp"){var a=ui.add;
+    b='<h2 class="cat" style="font-size:40px">'+(a.i==null?'Add a player':'Change player')+'</h2><input class="field" id="pn" maxlength="16" autocomplete="off" placeholder="Their name" value="'+esc(a.name)+'">'+
+      '<input class="field" id="pt" type="number" inputmode="numeric" min="0" max="999" placeholder="Their total, if you just want that" value="'+esc(a.total)+'">'+
+      '<input class="field" id="ptb" type="number" inputmode="numeric" min="0" max="99" placeholder="Their unused food (only for ties)" value="'+esc(a.tb)+'">'+
+      '<button class="btn go paint sm" data-act="savep">Save their total</button><button class="btn soft paint sm" data-act="stepp">Score them step by step instead</button>'+
+      (a.i!=null?'<button class="link" data-act="rmp">Remove this player</button>':'')+'<button class="link" data-act="close">Cancel</button>';
+  }
+  return '<div class="veil" data-act="close"><div class="dlg" role="dialog" aria-modal="true">'+b+'</div></div>';
+}
+/* ---------- forest sounds: wind and birdsong, looped with overlapping crossfades so there is no seam ---------- */
+var AU={ctx:null,master:null,on:false,loaded:false,timers:[]};
+var TRACKS=[["art/wind.mp3",.5],["art/birdsong.mp3",.8]];
+function loopTrack(buf,vol){
+  var X=2.5, ctx=AU.ctx;
+  (function play(){
+    if(!AU.on)return;
+    var src=ctx.createBufferSource(), g=ctx.createGain(), t=ctx.currentTime, d=buf.duration;
+    src.buffer=buf;src.connect(g);g.connect(AU.master);
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+X);
+    g.gain.setValueAtTime(vol,t+d-X);g.gain.linearRampToValueAtTime(0,t+d);
+    src.start(t);src.stop(t+d+.1);
+    AU.timers.push(setTimeout(play,(d-X)*1000));
+  })();
+}
+function soundOn(){
+  try{
+    var C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+    if(!AU.ctx){AU.ctx=new C();AU.master=AU.ctx.createGain();AU.master.connect(AU.ctx.destination);}
+    AU.ctx.resume();AU.on=true;
+    AU.master.gain.cancelScheduledValues(AU.ctx.currentTime);AU.master.gain.setValueAtTime(0,AU.ctx.currentTime);AU.master.gain.linearRampToValueAtTime(1,AU.ctx.currentTime+1.5);
+    if(AU.bufs){AU.bufs.forEach(function(b,i){loopTrack(b,TRACKS[i][1]);});return;}
+    Promise.all(TRACKS.map(function(t){return fetch(t[0]).then(function(r){return r.arrayBuffer();}).then(function(a){
+      return new Promise(function(ok,no){AU.ctx.decodeAudioData(a,ok,no);});});})).then(function(bufs){
+        AU.bufs=bufs;if(AU.on)bufs.forEach(function(b,i){loopTrack(b,TRACKS[i][1]);});
+      }).catch(function(){AU.on=false;S.sound=false;syncSound();});
+  }catch(e){}
+}
+function soundOff(){
+  AU.on=false;AU.timers.forEach(clearTimeout);AU.timers=[];
+  try{if(AU.ctx){var t=AU.ctx.currentTime;AU.master.gain.cancelScheduledValues(t);AU.master.gain.setValueAtTime(AU.master.gain.value,t);AU.master.gain.linearRampToValueAtTime(0,t+.6);
+    setTimeout(function(){if(!AU.on&&AU.ctx)AU.ctx.suspend();},800);}}catch(e){}
+}
+function syncSound(){var b=document.getElementById("snd");if(!b)return;b.classList.add("show");b.setAttribute("aria-pressed",String(!!AU.on));
+  b.setAttribute("aria-label",AU.on?"Turn forest sounds off":"Turn forest sounds on");b.title=AU.on?"Forest sounds on":"Forest sounds";}
+var last=null;
+function render(){
+  var el=document.getElementById("screen"), y=el&&last===S.screen?el.scrollTop:0;
+  if((S.screen==="setup"||S.screen==="step"||S.screen==="summary")&&!S.draft)S.screen="home";
+  var v={home:vHome,setup:vSetup,step:vStep,summary:vSummary,view:vView}[S.screen]();
+  document.getElementById("app").innerHTML='<div class="app">'+v+'</div>'+(ui.modal?vModal():'');
+  el=document.getElementById("screen");if(el)el.scrollTop=y;
+  syncSound();
+  var sky=document.querySelector(".sky");if(sky)sky.hidden=S.birds===false;
+  last=S.screen;save();
+}
+
+/* ---------- actions ---------- */
+function cur(){var g=S.draft;return {g:g,p:g.players[ui.pi],c:steps(g)[ui.step]};}
+function grab(id){var e=document.getElementById(id);return e?e.value.trim():"";}
+var A={
+  home:function(){S.screen="home";ui.modal=null;render();},
+  "new":function(){S.draft={id:"w"+Date.now(),date:Date.now(),exp:{nectar:!!S.exp.nectar,hum:!!S.exp.hum},players:[{name:S.me||"Me",me:true,c:{}}]};S.screen="setup";render();},
+  resume:function(){ui.pi=0;S.screen="summary";render();},
+  base:function(){S.draft.exp={nectar:false,hum:false};S.exp={nectar:false,hum:false};render();},
+  exp:function(d){S.draft.exp[d.k]=!S.draft.exp[d.k];S.exp[d.k]=S.draft.exp[d.k];render();},
+  begin:function(){var n=grab("me");if(n){S.me=n;mine(S.draft).name=n;}ui.pi=S.draft.players.indexOf(mine(S.draft));ui.step=0;ui.buf="";S.screen="step";render();},
+  key:function(d){
+    var x=cur(), v=x.p.c[x.c.k], n=d.n;
+    if(x.c.mode==="tap"&&(v==null||Array.isArray(v))){(x.p.c[x.c.k]=v||[]).push(+n);}
+    else if(x.c.mode==="list"&&(v==null||Array.isArray(v))){if(ui.buf.length<2)ui.buf=(ui.buf==="0"?"":ui.buf)+n;}
+    else{var s=String(+v||0);s=s==="0"?n:s+n;if(s.length<=3)x.p.c[x.c.k]=+s;}
+    render();
+  },
+  del:function(){
+    var x=cur(), v=x.p.c[x.c.k];
+    if(Array.isArray(v)){if(ui.buf)ui.buf=ui.buf.slice(0,-1);else v.pop();}
+    else x.p.c[x.c.k]=Math.floor((+v||0)/10);
+    render();
+  },
+  addbuf:function(){var x=cur();if(ui.buf===""){render();return;}(x.p.c[x.c.k]=x.p.c[x.c.k]||[]).push(+ui.buf);ui.buf="";render();},
+  unchip:function(d){var x=cur();x.p.c[x.c.k].splice(+d.i,1);render();},
+  raw:function(){var x=cur();x.p.c[x.c.k]=val(x.p,x.c.k);render();},
+  clear:function(){var x=cur();if(x.c.mode==="num")x.p.c[x.c.k]=0;else delete x.p.c[x.c.k];render();},
+  adj:function(d){var x=cur();x.p.c[x.c.k]=Math.max(0,Math.min(999,val(x.p,x.c.k)+(+d.n)));render();},
+  next:function(){var x=cur();if(ui.buf!==""&&Array.isArray(x.p.c[x.c.k]||[])){(x.p.c[x.c.k]=x.p.c[x.c.k]||[]).push(+ui.buf);}ui.buf="";
+    if(ui.step<steps(x.g).length-1)ui.step++;else S.screen="summary";render();},
+  back:function(){ui.buf="";if(ui.step>0)ui.step--;else S.screen=cur().p.me?"setup":"summary";render();},
+  summary:function(){ui.buf="";S.screen="summary";render();},
+  jump:function(d){ui.pi=S.draft.players.indexOf(mine(S.draft));ui.step=+d.i;ui.buf="";S.screen="step";render();},
+  addp:function(){ui.add={i:null,name:"",total:"",tb:""};ui.modal="addp";render();},
+  editp:function(d){var p=S.draft.players[+d.i];
+    if(p.quick==null){ui.pi=+d.i;ui.step=0;ui.buf="";S.screen="step";render();return;}
+    ui.add={i:+d.i,name:p.name,total:String(p.quick),tb:p.c.tb?String(p.c.tb):""};ui.modal="addp";render();},
+  savep:function(){
+    var n=grab("pn")||"Player "+(S.draft.players.length+(ui.add.i==null?1:0)), t=grab("pt"), tb=grab("ptb");
+    if(t===""||isNaN(+t)){var e=document.getElementById("pt");if(e){e.placeholder="Type their total first";e.focus();}return;}
+    var p={name:n,quick:Math.max(0,Math.floor(+t)),c:{tb:Math.max(0,Math.floor(+tb)||0)}};
+    if(ui.add.i==null)S.draft.players.push(p);else S.draft.players[ui.add.i]=p;
+    ui.modal=null;render();
+  },
+  stepp:function(){
+    var n=grab("pn")||"Player "+(S.draft.players.length+(ui.add.i==null?1:0)), p={name:n,c:{}};
+    if(ui.add.i==null){S.draft.players.push(p);ui.pi=S.draft.players.length-1;}else{S.draft.players[ui.add.i]=p;ui.pi=ui.add.i;}
+    ui.modal=null;ui.step=0;ui.buf="";S.screen="step";render();
+  },
+  rmp:function(){S.draft.players.splice(ui.add.i,1);ui.modal=null;render();},
+  savegame:function(){
+    var g=S.draft, i=S.games.findIndex(function(x){return x.id===g.id;});
+    if(i>-1)S.games[i]=g;else S.games.unshift(g);
+    S.games.sort(function(a,b){return b.date-a.date;});
+    S.draft=null;S.view=g.id;S.screen="view";render();
+  },
+  view:function(d){S.view=d.id;S.screen="view";render();},
+  editgame:function(){var g=S.games.filter(function(x){return x.id===S.view;})[0];S.draft=JSON.parse(JSON.stringify(g));ui.pi=0;S.screen="summary";render();},
+  ask:function(d){ui.modal=d.m;render();},
+  del:function(){S.games=S.games.filter(function(x){return x.id!==S.view;});ui.modal=null;S.screen="home";render();},
+  cover:function(d){S.cover=d.k;render();},
+  birds:function(){S.birds=S.birds===false;render();},
+  sound:function(){if(AU.on){soundOff();S.sound=false;}else{soundOn();S.sound=true;}syncSound();save();},
+  rename:function(){ui.modal="name";render();var e=document.getElementById("me");if(e)e.focus();},
+  setname:function(){var n=grab("me");S.me=n;S.games.forEach(function(g){mine(g).name=n||"Me";});if(S.draft)mine(S.draft).name=n||"Me";ui.modal=null;render();},
+  close:function(){ui.modal=null;render();}
+};
+document.addEventListener("click",function(ev){
+  if(S.sound&&!AU.on&&!(ev.target.closest&&ev.target.closest("#snd"))){soundOn();syncSound();}
+  var t=ev.target.closest("[data-act]");
+  if(!t||t.disabled)return;
+  if(t.classList.contains("veil")&&ev.target!==t)return;
+  var f=A[t.dataset.act];if(f)f(t.dataset);
+});
+document.addEventListener("keydown",function(ev){
+  if(ev.key==="Escape"&&ui.modal)A.close();
+  if(S.screen==="step"&&!ui.modal&&/^[0-9]$/.test(ev.key))A.key({n:ev.key});
+});
+function start(data){S=(data&&Array.isArray(data.games))?data:(load()||fresh());if(!S.exp)S.exp={nectar:false,hum:true};render();}
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(function(){return S;});
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+})();
+</script>
+</body>
+</html>
