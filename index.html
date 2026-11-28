@@ -215,11 +215,11 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
 var KEY="wingspan-journal-v1";
 var CATS=[
   {k:"eggs",label:"Eggs",group:"1 point each",mode:"num",tint:"#cfe3e6",hint:"Count every egg on your birds and type the total."},
+  {k:"food",label:"Food on cards",group:"1 point each",mode:"num",tint:"#e3b5c2",hint:"Count the food cached on your bird cards and type the total."},
   {k:"birds",label:"Birds",group:"Amount on cards",mode:"tap",tint:"#a6d2d6",hint:"Tap the point value of each bird on your mat."},
+  {k:"tucked",label:"Tucked cards",group:"1 point each",mode:"num",tint:"#a9c9a2",hint:"Count the cards tucked under your birds and type the total."},
   {k:"bonus",label:"Bonus cards",group:"Amount on cards",mode:"tap",tint:"#f1dc88",hint:"Tap the points for each bonus card. For a card worth 10 or more, use Type total."},
   {k:"goals",label:"End-of-round goals",group:"Amount on cards",mode:"rounds",tint:"#e6aaa3",hint:"Tap your points for each round."},
-  {k:"food",label:"Food on cards",group:"1 point each",mode:"num",tint:"#e3b5c2",hint:"Count the food cached on your bird cards and type the total."},
-  {k:"tucked",label:"Tucked cards",group:"1 point each",mode:"num",tint:"#a9c9a2",hint:"Count the cards tucked under your birds and type the total."},
   {k:"nectar",label:"Nectar",group:"Total",mode:"num",exp:"nectar",tint:"#f3c7a6",hint:"Your total points for nectar spent across the habitats."},
   {k:"hum",label:"Hummingbird track",group:"Total",mode:"num",exp:"hum",tint:"#b9dcc0",hint:"Your points from the hummingbird track."}
 ];
@@ -299,7 +299,7 @@ function vSetup(){
     '<span><b>Base game</b><small>Just the six standard rows, no expansions</small></span><span class="tick">'+(!g.exp.hum&&!g.exp.nectar?'\u2713':'')+'</span></button>'+
     '<h2 class="h">Or add expansions</h2>'+
     tog("hum","Hummingbird track","Adds the hummingbird track row","hum")+tog("nectar","Nectar","Adds the nectar row","nectar")+
-    '<p class="note">The six standard rows are always scored: birds, bonus cards, end-of-round goals, eggs, food on cards and tucked cards.</p>'+
+    '<p class="note">The six standard rows are always scored: eggs, food on cards, birds, tucked cards, bonus cards and end-of-round goals.</p>'+
     (S.me?'':'<h2 class="h">Your name</h2><input class="field" id="me" placeholder="Name for this journal" maxlength="16" autocomplete="off" value="">')+
     '</main><div class="foot"><button class="btn go paint" data-act="begin">Start scoring</button></div>';
 }
