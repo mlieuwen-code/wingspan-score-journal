@@ -214,12 +214,12 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
 "use strict";
 var KEY="wingspan-journal-v1";
 var CATS=[
+  {k:"eggs",label:"Eggs",group:"1 point each",mode:"num",tint:"#cfe3e6",hint:"Count every egg on your birds and type the total."},
   {k:"birds",label:"Birds",group:"Amount on cards",mode:"tap",tint:"#a6d2d6",hint:"Tap the point value of each bird on your mat."},
   {k:"bonus",label:"Bonus cards",group:"Amount on cards",mode:"tap",tint:"#f1dc88",hint:"Tap the points for each bonus card. For a card worth 10 or more, use Type total."},
   {k:"goals",label:"End-of-round goals",group:"Amount on cards",mode:"rounds",tint:"#e6aaa3",hint:"Tap your points for each round."},
-  {k:"eggs",label:"Eggs",group:"1 point each",mode:"num",tint:"#cfe3e6",hint:"Count every egg on your birds."},
-  {k:"food",label:"Food on cards",group:"1 point each",mode:"num",tint:"#e3b5c2",hint:"Count the food cached on your bird cards."},
-  {k:"tucked",label:"Tucked cards",group:"1 point each",mode:"num",tint:"#a9c9a2",hint:"Count the cards tucked under your birds."},
+  {k:"food",label:"Food on cards",group:"1 point each",mode:"num",tint:"#e3b5c2",hint:"Count the food cached on your bird cards and type the total."},
+  {k:"tucked",label:"Tucked cards",group:"1 point each",mode:"num",tint:"#a9c9a2",hint:"Count the cards tucked under your birds and type the total."},
   {k:"nectar",label:"Nectar",group:"Total",mode:"num",exp:"nectar",tint:"#f3c7a6",hint:"Your total points for nectar spent across the habitats."},
   {k:"hum",label:"Hummingbird track",group:"Total",mode:"num",exp:"hum",tint:"#b9dcc0",hint:"Your points from the hummingbird track."}
 ];
@@ -319,7 +319,7 @@ function vStep(){
     return h;
   }
   if(mode==="num"){
-    h+='<div class="adding"></div><div class="adj"><button class="btn soft paint sm" data-act="adj" data-n="-1">− 1</button><button class="btn soft paint sm" data-act="adj" data-n="1">+ 1</button><button class="btn soft paint sm" data-act="adj" data-n="5">+ 5</button></div>';
+    h+='<div class="adding"></div>';
   }else{
     h+='<div class="adding">'+(mode==="list"&&ui.buf?'adding '+ui.buf+'…':'')+'</div>'+
        '<div class="chips">'+(v||[]).map(function(n,i){return '<button data-act="unchip" data-i="'+i+'" aria-label="Remove '+n+'">'+n+'</button>';}).join("")+'</div>';
