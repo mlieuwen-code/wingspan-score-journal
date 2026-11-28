@@ -360,15 +360,16 @@ function othersHTML(g,ro){
 function vSummary(){
   var g=S.draft, m=mine(g);
   return '<div class="top"><button class="x" data-act="home" aria-label="Back to the journal">‹</button><span class="who">'+esc(m.name)+'’s score</span><span style="width:46px"></span></div>'+
-    '<main class="screen" id="screen">'+resultHTML(g)+sheetHTML(g,m,false)+'<p class="note">Tap any row to change it.</p>'+othersHTML(g,false)+'</main>'+
-    '<div class="foot"><button class="btn go paint" data-act="savegame">Save to journal</button></div>';
+    '<main class="screen" id="screen">'+resultHTML(g)+sheetHTML(g,m,false)+'<p class="note">Tap any row to change it.</p>'+othersHTML(g,false)+'<p class="note">Game over saves this game to your journal and takes you back to the home page.</p></main>'+
+    '<div class="foot"><button class="btn go paint" data-act="savegame">Game over</button></div>';
 }
 function vView(){
   var g=S.games.filter(function(x){return x.id===S.view;})[0]; if(!g){S.screen="home";return vHome();}
   var m=mine(g);
   return '<div class="top"><button class="x" data-act="home" aria-label="Back to the journal">‹</button><span class="who">'+esc(fmtDate(g.date))+'</span><span style="width:46px"></span></div>'+
     '<main class="screen" id="screen">'+resultHTML(g)+(m.quick!=null?'<div class="result paint">'+m.quick+' points</div>':sheetHTML(g,m,true))+othersHTML(g,true)+
-    '<div class="two"><button class="btn soft paint sm" data-act="editgame">Edit this game</button><button class="btn warn paint sm" data-act="ask" data-m="del">Delete</button></div></main>';
+    '<div class="two"><button class="btn soft paint sm" data-act="editgame">Edit this game</button><button class="btn warn paint sm" data-act="ask" data-m="del">Delete</button></div></main>'+
+    '<div class="foot"><button class="btn go paint" data-act="home">Back to journal</button></div>';
 }
 function vModal(){
   var m=ui.modal, b='';
@@ -491,7 +492,7 @@ var A={
     var g=S.draft, i=S.games.findIndex(function(x){return x.id===g.id;});
     if(i>-1)S.games[i]=g;else S.games.unshift(g);
     S.games.sort(function(a,b){return b.date-a.date;});
-    S.draft=null;S.view=g.id;S.screen="view";render();
+    S.draft=null;S.view=g.id;S.screen="home";render();var el=document.getElementById("screen");if(el)el.scrollTop=0;
   },
   view:function(d){S.view=d.id;S.screen="view";render();},
   editgame:function(){var g=S.games.filter(function(x){return x.id===S.view;})[0];S.draft=JSON.parse(JSON.stringify(g));ui.pi=0;S.screen="summary";render();},
