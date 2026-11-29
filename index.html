@@ -221,6 +221,7 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
 (function(){
 "use strict";
 var KEY="wingspan-journal-v1";
+var VERSION="20261129-053657";
 var CATS=[
   {k:"eggs",label:"Eggs",group:"1 point each",mode:"num",tint:"#cfe3e6",hint:"Count every egg on your birds and type the total."},
   {k:"food",label:"Food on cards",group:"1 point each",mode:"num",tint:"#e3b5c2",hint:"Count the food cached on your bird cards and type the total."},
@@ -286,6 +287,7 @@ function vHome(){
      '<button class="link" data-act="ask" data-m="cover">Choose the bird on your cover</button>'+
      '<p class="note">Tap the \u266a at the top right for forest sounds.</p>'+
      '<button class="link" data-act="birds">'+(S.birds===false?'Show the flying birds':'Hide the flying birds')+'</button>'+
+     '<button class="link" data-act="update">Check for updates</button><p class="note" id="updmsg" style="font-size:15px">Version '+VERSION+'</p>'+
      '<button class="link" data-act="rename">'+(S.me?'Change the name on this journal':'Put your name on this journal')+'</button>';
   return '<main class="screen" id="screen">'+h+'</main>';
 }
@@ -448,6 +450,22 @@ function render(){
   last=S.screen;save();
 }
 
+/* Self-update: version.json sits beside the page. If it names a newer build, reload from a fresh
+   address so a cached copy on a phone's home screen can't keep showing the old version. */
+function updMsg(t){var e=document.getElementById("updmsg");if(e)e.textContent=t;}
+function checkUpdate(manual){
+  try{
+    if(window.claude||!/^https?:$/.test(location.protocol)){if(manual)updMsg("This copy updates itself.");return;}
+    fetch("version.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
+      if(!j||!j.v||j.v===VERSION){if(manual)updMsg("You\u2019re on the latest version.");return;}
+      var tried=null;try{tried=sessionStorage.getItem("wsupd");}catch(e){}
+      if(!manual&&(tried===j.v||ui.modal||S.screen==="step"))return;
+      try{sessionStorage.setItem("wsupd",j.v);}catch(e){}
+      save();location.replace(location.pathname+"?v="+encodeURIComponent(j.v));
+    }).catch(function(){if(manual)updMsg("Couldn\u2019t check. Are you online?");});
+  }catch(e){}
+}
+
 /* ---------- actions ---------- */
 function cur(){var g=S.draft;return {g:g,p:g.players[ui.pi],c:steps(g)[ui.step]};}
 function grab(id){var e=document.getElementById(id);return e?e.value.trim():"";}
@@ -514,6 +532,7 @@ var A={
   cover:function(d){S.cover=d.k;render();},
   birds:function(){S.birds=S.birds===false;render();},
   sound:function(){if(AU.on){soundOff();S.sound=false;}else{soundOn();S.sound=true;}syncSound();save();},
+  update:function(){updMsg("Checking\u2026");checkUpdate(true);},
   rename:function(){ui.modal="name";render();var e=document.getElementById("me");if(e)e.focus();},
   setname:function(){var n=grab("me");S.me=n;S.games.forEach(function(g){mine(g).name=n||"Me";});if(S.draft)mine(S.draft).name=n||"Me";ui.modal=null;render();},
   close:function(){ui.modal=null;render();}
@@ -529,7 +548,8 @@ document.addEventListener("keydown",function(ev){
   if(ev.key==="Escape"&&ui.modal)A.close();
   if(S.screen==="step"&&!ui.modal&&/^[0-9]$/.test(ev.key))A.key({n:ev.key});
 });
-function start(data){S=(data&&Array.isArray(data.games))?data:(load()||fresh());if(!S.exp)S.exp={nectar:false,hum:true};render();}
+function start(data){S=(data&&Array.isArray(data.games))?data:(load()||fresh());if(!S.exp)S.exp={nectar:false,hum:false};render();
+  checkUpdate(false);document.addEventListener("visibilitychange",function(){if(!document.hidden)checkUpdate(false);});}
 var hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(function(){return S;});
 if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
