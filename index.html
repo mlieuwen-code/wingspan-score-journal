@@ -237,7 +237,7 @@ var COVERS=[["hero","Songbirds"],["cardinal","Northern cardinal"],["bluejay","Bl
 function cover(){return COVERS.some(function(c){return c[0]===S.cover;})?S.cover:"hero";}
 var S, ui={pi:0,step:0,buf:"",modal:null,add:null};
 
-function fresh(){return {me:"",games:[],draft:null,screen:"home",view:null,exp:{nectar:false,hum:true}};}
+function fresh(){return {me:"",games:[],draft:null,screen:"home",view:null,exp:{nectar:false,hum:false}};}
 function load(){try{var j=JSON.parse(localStorage.getItem(KEY));if(j&&Array.isArray(j.games))return j;}catch(e){}return null;}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -453,7 +453,7 @@ function cur(){var g=S.draft;return {g:g,p:g.players[ui.pi],c:steps(g)[ui.step]}
 function grab(id){var e=document.getElementById(id);return e?e.value.trim():"";}
 var A={
   home:function(){S.screen="home";ui.modal=null;render();},
-  "new":function(){S.draft={id:"w"+Date.now(),date:Date.now(),exp:{nectar:!!S.exp.nectar,hum:!!S.exp.hum},players:[{name:S.me||"Me",me:true,c:{}}]};S.screen="setup";render();},
+  "new":function(){S.draft={id:"w"+Date.now(),date:Date.now(),exp:{nectar:false,hum:false},players:[{name:S.me||"Me",me:true,c:{}}]};S.screen="setup";render();},
   resume:function(){ui.pi=0;S.screen="summary";render();},
   base:function(){S.draft.exp={nectar:false,hum:false};S.exp={nectar:false,hum:false};render();},
   exp:function(d){S.draft.exp[d.k]=!S.draft.exp[d.k];S.exp[d.k]=S.draft.exp[d.k];render();},
