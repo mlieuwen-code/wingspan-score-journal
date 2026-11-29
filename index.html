@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Wingspan">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#eaf3e6">
+<meta name="theme-color" content="#8cc4e6">
 <title>Wingspan Score Journal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -39,6 +41,8 @@ button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulati
     radial-gradient(ellipse 46% 34% at -4% 72%,#f6e7abc4,transparent 72%)}
 .grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;mix-blend-mode:multiply;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .45  0 0 0 0 .42  0 0 0 0 .34  0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* on an iPhone the painting runs up behind the clock and island; a deeper sky tint there keeps the white status text readable */
+.cap{position:fixed;z-index:3;top:0;left:0;right:0;height:calc(env(safe-area-inset-top)*1.7);pointer-events:none;background:linear-gradient(#3f8fcfd9,#4f9fd880 55%,#4f9fd800)}
 .sky{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
 .sky[hidden]{display:none}
 /* each bird crosses on a straight track while its inner layer swoops up and down, tilting with the climb and dive */
@@ -202,7 +206,7 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
     <feComposite in="d" in2="a" operator="in"/>
   </filter>
 </svg>
-<div class="wash"></div><div class="grain"></div>
+<div class="wash"></div><div class="grain"></div><div class="cap"></div>
 <div class="sky" aria-hidden="true">
   <div class="fly" style="top:7%;width:min(52vw,320px);--t:64s;--d:-6s;--o:.7;--b:11s;--a:2vh"><span><img src="art/fly3.webp" alt=""></span></div>
   <div class="fly" style="top:24%;width:120px;--t:36s;--d:2s;--b:8s;--a:6vh"><span><img src="art/swallow2.webp" alt=""></span></div>
