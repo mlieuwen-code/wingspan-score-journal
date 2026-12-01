@@ -136,8 +136,8 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
 .hint{color:var(--muted);text-align:center;margin:0;font-size:17px;max-width:30ch}
 .big{font-family:var(--hand);font-weight:700;font-size:76px;line-height:.95;min-width:130px;text-align:center;padding:2px 26px;border-radius:50% 44% 52% 46%/46% 54% 44% 52%;--pig:var(--tint)}
 .adding{height:20px;color:var(--leaf);font-size:19px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:36px;max-width:100%}
-.chips button{min-width:36px;height:36px;border-radius:50% 44% 52% 46%;border:1.5px solid #353b3359;background:#fffdf6;font-size:19px;padding:0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-content:flex-start;min-height:36px;max-height:78px;overflow-y:auto;-webkit-overflow-scrolling:touch;width:100%;max-width:340px;flex:none;padding:2px}
+.chips button{min-width:34px;height:34px;flex:none;border-radius:50% 44% 52% 46%;border:1.5px solid #353b3359;background:#fffdf6;font-size:19px;padding:0 8px}
 .rounds{display:flex;flex-direction:column;gap:7px;width:100%;max-width:400px;margin-top:4px}
 .page.tight .ic.big{width:62px;height:62px}.page.tight .grp{display:none}.page.tight .big{font-size:60px}.page.tight .cat{font-size:38px}
 .rnd span{display:block;font-family:var(--hand);font-weight:700;font-size:23px;letter-spacing:.04em;line-height:1;margin-bottom:3px}
@@ -145,8 +145,9 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
 .rnd button{aspect-ratio:1;border-radius:50% 44% 52% 46%;border:2px solid #353b3340;background:#fffdf6;font-family:var(--hand);font-weight:700;font-size:26px;line-height:1}
 .rnd button[aria-pressed="true"]{background:var(--rose);border-color:var(--ink);transform:scale(1.08)}
 .adj{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:330px}
-.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;width:100%;max-width:330px;margin-top:auto;padding-bottom:6px}
-.key{height:52px;border-radius:26px 22px 28px 20px/22px 28px 20px 26px;border:2px solid #353b3340;font-family:var(--hand);font-weight:700;font-size:38px;line-height:1;--pig:#fffdf5}
+.padwrap{flex:none;display:flex;justify-content:center;padding:6px var(--gut) 0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:330px;padding-bottom:4px}
+.key{height:50px;border-radius:26px 22px 28px 20px/22px 28px 20px 26px;border:2px solid #353b3340;font-family:var(--hand);font-weight:700;font-size:38px;line-height:1;--pig:#fffdf5}
 .key:active{transform:scale(.93)}
 .key.add{--pig:linear-gradient(120deg,#8fc19a,#a6d2d6);font-size:28px}
 .key.del{font-family:var(--body);font-size:24px}
@@ -221,7 +222,7 @@ h1,h2,h3{font-family:var(--hand);font-weight:700;margin:0;letter-spacing:.04em;l
 (function(){
 "use strict";
 var KEY="wingspan-journal-v1";
-var VERSION="20261129-053657";
+var VERSION="20261201-045243";
 var CATS=[
   {k:"eggs",label:"Eggs",group:"1 point each",mode:"num",tint:"#cfe3e6",hint:"Count every egg on your birds and type the total."},
   {k:"food",label:"Food on cards",group:"1 point each",mode:"num",tint:"#e3b5c2",hint:"Count the food cached on your bird cards and type the total."},
@@ -318,7 +319,7 @@ function vStep(){
   var g=S.draft, p=g.players[ui.pi], st=steps(g), c=st[ui.step], v=p.c[c.k], isList=Array.isArray(v), mode=(c.mode!=="num"&&!isList&&v!=null)?"num":c.mode;
   var h='<div class="top"><button class="x" data-act="summary" aria-label="Go to the summary">×</button><span class="who">'+esc(p.name)+'</span><span style="width:46px"></span></div>'+
     '<div class="dots">'+st.map(function(x,i){return '<i class="'+(i===ui.step?'on':i<ui.step?'done':'')+'"></i>';}).join("")+'</div>'+
-    '<div class="page'+(mode==="rounds"?' tight':'')+'">'+art(c.k,"big")+'<span class="grp">'+c.group+'</span><h2 class="cat">'+c.label+'</h2><p class="hint">'+c.hint+'</p>'+
+    '<div class="page'+(mode!=="num"?' tight':'')+'" id="page">'+art(c.k,"big")+'<span class="grp">'+c.group+'</span><h2 class="cat">'+c.label+'</h2><p class="hint">'+c.hint+'</p>'+
     '<div class="big paint" style="--tint:'+c.tint+'">'+val(p,c.k)+'</div>';
   if(mode==="rounds"){
     var rv=Array.isArray(v)?v:[];
@@ -332,10 +333,10 @@ function vStep(){
   if(mode==="num"){
     h+='<div class="adding"></div>';
   }else{
-    h+='<div class="adding">'+(mode==="list"&&ui.buf?'adding '+ui.buf+'…':'')+'</div>'+
-       '<div class="chips">'+(v||[]).map(function(n,i){return '<button data-act="unchip" data-i="'+i+'" aria-label="Remove '+n+'">'+n+'</button>';}).join("")+'</div>';
+    h+='<div class="adding">'+(mode==="list"&&ui.buf?'adding '+ui.buf+'\u2026':(v&&v.length?v.length+(c.k==="birds"?(v.length===1?' bird':' birds'):(v.length===1?' card':' cards'))+' \u00b7 tap one to remove it':''))+'</div>'+
+       '<div class="chips" id="chips">'+(v||[]).map(function(n,i){return '<button data-act="unchip" data-i="'+i+'" aria-label="Remove '+n+'">'+n+'</button>';}).join("")+'</div>';
   }
-  h+='<div class="pad">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button class="key paint" data-act="key" data-n="'+n+'">'+n+'</button>';}).join("")+
+  h+='</div><div class="padwrap"><div class="pad">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<button class="key paint" data-act="key" data-n="'+n+'">'+n+'</button>';}).join("")+
      '<button class="key del paint" data-act="del" aria-label="Delete">⌫</button><button class="key paint" data-act="key" data-n="0">0</button>'+
      (mode==="list"?'<button class="key add paint" data-act="addbuf">Add</button>':mode==="tap"?'<button class="key add paint" data-act="raw" style="font-size:20px;line-height:1.05">Type<br>total</button>':'<button class="key del paint" data-act="clear">Clear</button>')+
      '</div></div>';
@@ -388,7 +389,7 @@ function vView(){
 function vModal(){
   var m=ui.modal, b='';
   if(m==="del")b='<h2 class="cat" style="font-size:40px">Tear out this page?</h2><p class="hint" style="max-width:none">The game is removed from your journal for good.</p>'+
-    '<div class="two"><button class="btn soft paint sm" data-act="close">Keep it</button><button class="btn warn paint sm" data-act="del">Delete game</button></div>';
+    '<div class="two"><button class="btn soft paint sm" data-act="close">Keep it</button><button class="btn warn paint sm" data-act="delgame">Delete game</button></div>';
   else if(m==="name")b='<h2 class="cat" style="font-size:40px">Whose journal is this?</h2><input class="field" id="me" maxlength="16" autocomplete="off" placeholder="Your name" value="'+esc(S.me)+'">'+
     '<div class="two"><button class="btn soft paint sm" data-act="close">Cancel</button><button class="btn go paint sm" data-act="setname">Save</button></div>';
   else if(m==="cover")b='<h2 class="cat" style="font-size:40px">Choose your cover bird</h2><div class="covers">'+COVERS.map(function(c){
@@ -445,8 +446,10 @@ function render(){
   var v={home:vHome,setup:vSetup,step:vStep,summary:vSummary,view:vView}[S.screen]();
   document.getElementById("app").innerHTML='<div class="app">'+v+'</div>'+(ui.modal?vModal():'');
   el=document.getElementById("screen");if(el)el.scrollTop=y;
+  var ch=document.getElementById("chips");if(ch){ch.scrollTop=ch.scrollHeight;var pgel=document.getElementById("page");if(pgel)pgel.scrollTop=pgel.scrollHeight;}
   syncSound();
   var sky=document.querySelector(".sky");if(sky)sky.hidden=S.birds===false;
+  S.pi=ui.pi;S.step=ui.step;
   last=S.screen;save();
 }
 
@@ -486,6 +489,7 @@ var A={
   del:function(){
     var x=cur(), v=x.p.c[x.c.k];
     if(Array.isArray(v)){if(ui.buf)ui.buf=ui.buf.slice(0,-1);else v.pop();}
+    else if(v==null&&x.c.mode!=="num"){ui.buf=ui.buf.slice(0,-1);}
     else x.p.c[x.c.k]=Math.floor((+v||0)/10);
     render();
   },
@@ -528,7 +532,7 @@ var A={
   view:function(d){S.view=d.id;S.screen="view";render();},
   editgame:function(){var g=S.games.filter(function(x){return x.id===S.view;})[0];S.draft=JSON.parse(JSON.stringify(g));ui.pi=0;S.screen="summary";render();},
   ask:function(d){ui.modal=d.m;render();},
-  del:function(){S.games=S.games.filter(function(x){return x.id!==S.view;});ui.modal=null;S.screen="home";render();},
+  delgame:function(){S.games=S.games.filter(function(x){return x.id!==S.view;});ui.modal=null;S.screen="home";render();},
   cover:function(d){S.cover=d.k;render();},
   birds:function(){S.birds=S.birds===false;render();},
   sound:function(){if(AU.on){soundOff();S.sound=false;}else{soundOn();S.sound=true;}syncSound();save();},
@@ -548,7 +552,9 @@ document.addEventListener("keydown",function(ev){
   if(ev.key==="Escape"&&ui.modal)A.close();
   if(S.screen==="step"&&!ui.modal&&/^[0-9]$/.test(ev.key))A.key({n:ev.key});
 });
-function start(data){S=(data&&Array.isArray(data.games))?data:(load()||fresh());if(!S.exp)S.exp={nectar:false,hum:false};render();
+function start(data){S=(data&&Array.isArray(data.games))?data:(load()||fresh());if(!S.exp)S.exp={nectar:false,hum:false};
+  if(S.draft){ui.pi=Math.min(+S.pi||0,S.draft.players.length-1);ui.step=Math.min(+S.step||0,steps(S.draft).length-1);}
+  render();
   checkUpdate(false);document.addEventListener("visibilitychange",function(){if(!document.hidden)checkUpdate(false);});}
 var hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(function(){return S;});
